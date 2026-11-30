@@ -1,0 +1,16 @@
+{
+  "name": "qa-automacao-loja-exemplo",
+  "version": "1.0.0",
+  "description": "Portfólio de QA: testes automatizados com Playwright e JavaScript para um fluxo de compra",
+  "scripts": {
+    "test": "playwright test",
+    "test:bugs": "cross-env BUGS=1 playwright test",
+    "report": "playwright show-report"
+  },
+  "author": "Deise Roberta",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "cross-env": "^7.0.3"
+  }
+}
