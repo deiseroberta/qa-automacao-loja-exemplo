@@ -1,6 +1,6 @@
 # Automação de testes: fluxo de compra da Loja Exemplo
 
-Projeto de portfólio de **Deise Roberta** (QA, CTFL) com testes automatizados em **JavaScript e Playwright**.
+Projeto de portfólio de **Deise Souza** (QA, CTFL) com testes automatizados em **JavaScript e Playwright**.
 
 A Loja Exemplo é uma loja **fictícia**, criada para este estudo. Ela reproduz o mesmo fluxo do meu estudo de caso manual de um marketplace (busca, filtros, produto e carrinho). Não há vínculo com nenhuma empresa real, e nenhum teste roda contra sites de terceiros.
 
