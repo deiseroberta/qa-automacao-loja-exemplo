@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja Exemplo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6fb; color: #14213d; padding-bottom: 80px; }
+  header { background: #4b2fd6; color: #fff; padding: 14px 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  header strong { margin-right: 12px; }
+  main { max-width: 900px; margin: auto; padding: 16px; }
+  input, select, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #c9cfdd; }
+  button { cursor: pointer; background: #fff; }
+  .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .card { background: #fff; border: 1px solid #d8deeb; border-radius: 12px; padding: 14px; }
+  .preco { font-weight: 700; font-size: 18px; }
+  .total { font-size: 20px; font-weight: 700; margin: 16px 0; }
+  #finalizar { background: #0f8a6c; color: #fff; border: 0; width: 100%; padding: 14px; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; height: 60px; background: #e7eaf3; text-align: center; padding-top: 20px; font-size: 13px; }
+  [hidden] { display: none !important; }
+  .aviso { background: #fff3d6; border-radius: 10px; padding: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Loja Exemplo</strong>
+  <form id="form-busca" role="search">
+    <input id="busca" data-testid="campo-busca" aria-label="Buscar produtos" placeholder="Buscar produtos">
+    <button type="submit">Buscar</button>
+  </form>
+  <button id="ir-carrinho" data-testid="ir-carrinho">Carrinho (<span id="contador">0</span>)</button>
+</header>
+
+<main>
+  <section id="tela-busca" data-testid="tela-busca">
+    <div class="filtros">
+      <input id="preco-min" type="number" aria-label="Preço mínimo" placeholder="Mínimo">
+      <input id="preco-max" type="number" aria-label="Preço máximo" placeholder="Máximo">
+      <button id="aplicar">Aplicar</button>
+      <select id="ordenar" aria-label="Ordenar por">
+        <option value="relevancia">Mais relevantes</option>
+        <option value="menor">Menor preço</option>
+        <option value="maior">Maior preço</option>
+      </select>
+    </div>
+    <p id="qtd-resultados" data-testid="qtd-resultados"></p>
+    <p id="sem-resultados" class="aviso" data-testid="sem-resultados" hidden></p>
+    <div id="lista" class="grade" data-testid="lista-produtos"></div>
+  </section>
+
+  <section id="tela-produto" data-testid="tela-produto" hidden>
+    <div class="card">
+      <h1 id="produto-nome" data-testid="produto-nome"></h1>
+      <p class="preco" id="produto-preco" data-testid="produto-preco"></p>
+      <button id="adicionar" data-testid="adicionar-carrinho">Adicionar ao carrinho</button>
+    </div>
+  </section>
+
+  <section id="tela-carrinho" data-testid="tela-carrinho" hidden>
+    <h1>Carrinho</h1>
+    <div id="itens"></div>
+    <p class="total">Total: <span id="total" data-testid="total">R$ 0,00</span></p>
+    <button id="finalizar" data-testid="finalizar-compra">Finalizar compra</button>
+  </section>
+</main>
+
+<footer id="rodape">Loja fictícia para estudo de automação de testes</footer>
+
+<script>
+// Modo com bugs: abra a página com ?bugs=1 para ver dois defeitos de propósito.
+const COM_BUGS = new URLSearchParams(location.search).get('bugs') === '1';
+
+const PRODUTOS = [
+  { id: 1, nome: 'Fone Bluetooth Aurora', preco: 149.9 },
+  { id: 2, nome: 'Fone Bluetooth Sport', preco: 99.9 },
+  { id: 3, nome: 'Headset Gamer Bluetooth', preco: 219.0 },
+  { id: 4, nome: 'Caixa de Som Bluetooth', preco: 179.5 },
+  { id: 5, nome: 'Carregador Rápido USB-C', preco: 59.9 },
+  { id: 6, nome: 'Fone com Fio Básico', preco: 39.9 },
+];
+
+const carrinho = new Map();
+let produtoAtual = null;
+const $ = (id) => document.getElementById(id);
+const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+
+function mostrar(tela) {
+  for (const t of ['tela-busca', 'tela-produto', 'tela-carrinho']) $(t).hidden = t !== tela;
+}
+
+function buscar() {
+  const termo = $('busca').value.trim().toLowerCase();
+  const min = parseFloat($('preco-min').value);
+  const max = parseFloat($('preco-max').value);
+  let lista = PRODUTOS.filter((p) => p.nome.toLowerCase().includes(termo));
+  if (!isNaN(min)) lista = lista.filter((p) => p.preco >= min);
+  if (!isNaN(max)) lista = lista.filter((p) => p.preco <= max);
+  if ($('ordenar').value === 'menor') lista.sort((a, b) => a.preco - b.preco);
+  if ($('ordenar').value === 'maior') lista.sort((a, b) => b.preco - a.preco);
+
+  $('lista').innerHTML = '';
+  $('sem-resultados').hidden = lista.length > 0;
+  $('sem-resultados').textContent = `Nenhum produto encontrado para "${$('busca').value.trim()}".`;
+  $('qtd-resultados').textContent = lista.length ? `${lista.length} resultado(s)` : '';
+  for (const p of lista) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.dataset.testid = 'produto';
+    card.innerHTML = `<h2>${p.nome}</h2><p class="preco" data-testid="preco">${brl(p.preco)}</p>`;
+    const ver = document.createElement('button');
+    ver.textContent = 'Ver produto';
+    ver.onclick = () => abrirProduto(p);
+    card.append(ver);
+    $('lista').append(card);
+  }
+  mostrar('tela-busca');
+}
+
+function abrirProduto(p) {
+  produtoAtual = p;
+  $('produto-nome').textContent = p.nome;
+  $('produto-preco').textContent = brl(p.preco);
+  mostrar('tela-produto');
+}
+
+function renderCarrinho() {
+  $('itens').innerHTML = '';
+  let total = 0, qtdTotal = 0;
+  for (const [id, qtd] of carrinho) {
+    const p = PRODUTOS.find((x) => x.id === id);
+    total += COM_BUGS ? p.preco : p.preco * qtd; // BUG-01 no modo com bugs
+    qtdTotal += qtd;
+    const linha = document.createElement('div');
+    linha.className = 'card';
+    linha.dataset.testid = 'item-carrinho';
+    linha.innerHTML = `<strong>${p.nome}</strong> <span>${brl(p.preco)}</span>
+      <div><button aria-label="Diminuir quantidade" data-acao="menos">−</button>
+      <span data-testid="quantidade">${qtd}</span>
+      <button aria-label="Aumentar quantidade" data-acao="mais">+</button></div>`;
+    linha.querySelector('[data-acao=mais]').onclick = () => { carrinho.set(id, qtd + 1); renderCarrinho(); };
+    linha.querySelector('[data-acao=menos]').onclick = () => {
+      if (qtd > 1) carrinho.set(id, qtd - 1); else carrinho.delete(id);
+      renderCarrinho();
+    };
+    $('itens').append(linha);
+  }
+  $('total').textContent = brl(total);
+  $('contador').textContent = qtdTotal;
+}
+
+$('form-busca').onsubmit = (e) => { e.preventDefault(); buscar(); };
+$('aplicar').onclick = buscar;
+$('ordenar').onchange = buscar;
+$('adicionar').onclick = () => {
+  carrinho.set(produtoAtual.id, (carrinho.get(produtoAtual.id) || 0) + 1);
+  renderCarrinho();
+  mostrar('tela-carrinho');
+};
+$('ir-carrinho').onclick = () => { renderCarrinho(); mostrar('tela-carrinho'); };
+$('finalizar').onclick = () => { $('finalizar').textContent = 'Pedido simulado com sucesso'; };
+
+// BUG-02 no modo com bugs: no celular, o rodapé fica por cima do botão de finalizar.
+if (COM_BUGS && matchMedia('(max-width: 600px)').matches) {
+  // O botão vira uma barra fixa no fim da tela, mas o rodapé fica na frente dele.
+  Object.assign($('finalizar').style, { position: 'fixed', left: '16px', right: '16px', bottom: '12px', width: 'auto' });
+  $('rodape').style.height = '80px';
+  $('rodape').style.zIndex = '10';
+}
+
+buscar();
+</script>
+</body>
+</html>
